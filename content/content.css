@@ -1,0 +1,9 @@
+mark.pn-hl {
+  background: #fde68a;
+  color: inherit;
+  border-radius: 2px;
+  cursor: pointer;
+}
+mark.pn-hl:hover {
+  background: #fcd34d;
+}
