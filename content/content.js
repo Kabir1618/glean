@@ -17,7 +17,14 @@
       button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
       button.danger { color: #b91c1c; }
       button.link { border: none; background: none; color: #2563eb; padding: 4px 0; }
-      #page-btn { position: fixed; right: 14px; bottom: 14px; opacity: .45; }
+      #toggle-btn { position: fixed; right: 14px; bottom: 14px; width: 34px; height: 34px; padding: 0; border-radius: 50%;
+                    background: #1f2937; border: 1px solid #1f2937; opacity: .55; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+      #toggle-btn:hover, #toggle-btn.on { opacity: 1; }
+      #toggle-btn svg { display: block; width: 22px; height: 22px; margin: auto; }
+      #toggle-btn:not(.on) svg { filter: grayscale(1); }
+      #toggle-btn.on::after { content: ''; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px;
+                              background: #16a34a; border: 2px solid #fff; border-radius: 50%; }
+      #page-btn { position: fixed; right: 56px; bottom: 18px; opacity: .6; }
       #page-btn:hover { opacity: 1; }
       #panel { position: fixed; width: 340px; max-height: 80vh; overflow-y: auto; padding: 10px; background: #fff; color: #222;
                border: 1px solid #bbb; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
@@ -35,11 +42,23 @@
   `);
   ui.adoptedStyleSheets = [sheet];
   ui.innerHTML = `
-    <button id="page-btn">✎ Page note</button>
+    <button id="toggle-btn" title="Glean" style="display:none">
+      <svg viewBox="0 0 128 128" aria-hidden="true">
+        <g fill="#fcd34d">
+          <ellipse cx="64" cy="27" rx="8" ry="14"/>
+          <g transform="translate(64 54)"><rect x="-34" y="-7" width="34" height="14" rx="7" transform="rotate(35)"/><rect x="0" y="-7" width="34" height="14" rx="7" transform="rotate(-35)"/></g>
+          <g transform="translate(64 74)"><rect x="-34" y="-7" width="34" height="14" rx="7" transform="rotate(35)"/><rect x="0" y="-7" width="34" height="14" rx="7" transform="rotate(-35)"/></g>
+          <g transform="translate(64 94)"><rect x="-34" y="-7" width="34" height="14" rx="7" transform="rotate(35)"/><rect x="0" y="-7" width="34" height="14" rx="7" transform="rotate(-35)"/></g>
+        </g>
+        <path d="M64 40 V112" stroke="#fde68a" stroke-width="8" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <button id="page-btn" style="display:none">✎ Page note</button>
     <div id="panel" style="display:none"></div>
     <div id="toast" style="display:none"></div>`;
   const $ = id => ui.getElementById(id);
-  const pageBtn = $('page-btn'), panel = $('panel'), toast = $('toast');
+  const toggleBtn = $('toggle-btn'), pageBtn = $('page-btn'), panel = $('panel'), toast = $('toast');
+  let enabled = false; // Glean is per page: off until turned on (or the page already has saved work)
 
   const mk = (tag, props = {}, ...kids) => {
     const n = Object.assign(document.createElement(tag), props);
@@ -57,7 +76,7 @@
   // Typing in a note must not trigger the page's own keyboard shortcuts.
   ['keydown', 'keyup', 'keypress', 'input'].forEach(t => ui.addEventListener(t, e => e.stopPropagation()));
   // Buttons must not steal the page selection.
-  ui.addEventListener('mousedown', e => { if (e.target.tagName === 'BUTTON') e.preventDefault(); });
+  ui.addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('button')) e.preventDefault(); });
 
   // ---------- Data ----------
   function captureSnapshot() {
@@ -226,6 +245,7 @@
     await store.put(rec);
     // The write succeeded. Painting problems are reported separately so the user never retries a saved note.
     if (view === v) closePanel();
+    if (!enabled) return; // turned off meanwhile: saved, and drawn again when the page is switched back on
     try {
       if (!PN.paintHighlight(document.body, rec.highlights.find(h => h.id === id))) {
         showError('Saved, but could not place the highlight on this page.');
@@ -282,7 +302,7 @@
   async function openHighlight(id, rect) {
     try {
       const rec = await store.get(location.href);
-      if (busy || hasDraft()) return; // something started while we were reading
+      if (!enabled || busy || hasDraft()) return; // something changed while we were reading
       const h = rec && rec.highlights.find(x => x.id === id);
       if (h) openPanel({ kind: 'highlight', id, quote: h.quote, thoughts: h.thoughts, mode: 'list', editId: null }, rect);
     } catch (err) {
@@ -295,7 +315,7 @@
     if (hasDraft()) return;
     try {
       const rec = await store.get(location.href);
-      if (busy || hasDraft()) return;
+      if (!enabled || busy || hasDraft()) return;
       openPanel({ kind: 'page', initial: rec ? rec.pageNote : '' }, null);
     } catch (err) {
       showError('Could not load: ' + msgOf(err));
@@ -304,9 +324,10 @@
 
   // ---------- Selecting text opens the panel ----------
   document.addEventListener('mouseup', e => {
-    if (e.composedPath().includes(host)) return;
+    if (!enabled || e.composedPath().includes(host)) return;
     const onMark = !!(e.target.closest && e.target.closest('mark.pn-hl')); // the click handler opens those
     setTimeout(() => {
+      if (!enabled) return;
       try {
         const sel = getSelection();
         if (!sel || sel.isCollapsed || !sel.rangeCount) {
@@ -332,7 +353,7 @@
 
   // Clicking an existing highlight opens it.
   document.addEventListener('click', e => {
-    if (e.composedPath().includes(host)) return;
+    if (!enabled || e.composedPath().includes(host)) return;
     const mark = e.target.closest && e.target.closest('mark.pn-hl');
     const sel = getSelection();
     if (!mark || (sel && !sel.isCollapsed) || hasDraft() || busy) return;
@@ -348,19 +369,74 @@
     return highlights.filter(h => !PN.paintHighlight(document.body, h));
   }
 
+  // `token` is the generation that started this paint; a later on/off makes it stale and it stops.
+  let generation = 0;
+  async function paintSaved(token) {
+    const rec = await store.get(location.href);
+    if (token !== generation || !rec || !rec.highlights.length) return;
+    let missing = await repaint(rec.highlights);
+    for (const delay of [1500, 2500]) { // late-loading content
+      if (!missing.length) break;
+      await new Promise(r => setTimeout(r, delay));
+      if (token !== generation) return;
+      missing = await repaint(missing);
+    }
+  }
+
+  // ---------- Per-page on/off ----------
+  function clearMarks() {
+    const ids = new Set([...document.querySelectorAll('mark.pn-hl')].map(m => m.dataset.pnId));
+    ids.forEach(id => PN.unwrapHighlight(document.body, id));
+  }
+
+  async function applyEnabled(on) {
+    enabled = on;
+    const token = ++generation;
+    toggleBtn.classList.toggle('on', on);
+    toggleBtn.title = on ? 'Glean is on for this page. Click to turn it off.' : 'Glean is off for this page. Click to turn it on.';
+    pageBtn.style.display = on ? 'block' : 'none';
+    if (on) {
+      try { await paintSaved(token); } catch (err) { showError('Could not load saved highlights: ' + msgOf(err)); }
+    } else {
+      if (!hasDraft()) closePanel(); // turned off elsewhere: an unsaved draft stays open until saved or cancelled
+      clearMarks();
+    }
+  }
+
+  toggleBtn.addEventListener('click', async () => {
+    if (enabled && draftBlocks()) return; // turning off would discard what is being typed
+    if (toggleBtn.disabled) return;
+    const was = enabled;
+    toggleBtn.disabled = true; // a second click while the write is pending would be lost
+    try {
+      await store.setSetting(location.href, was ? 'off' : 'on');
+    } catch (err) {
+      showError('Could not save the setting: ' + msgOf(err));
+      return;
+    } finally {
+      toggleBtn.disabled = false;
+    }
+    if (enabled === was) await applyEnabled(!was); // the storage listener may already have applied it
+  });
+
+  // Keep other tabs on the same page in step.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    const change = changes['ui:' + PN.normalizeUrl(location.href)];
+    if (!change) return;
+    const on = change.newValue === 'on';
+    if (on !== enabled) applyEnabled(on);
+  });
+
   async function init() {
     document.documentElement.appendChild(host);
     try {
-      const rec = await store.get(location.href);
-      if (!rec || !rec.highlights.length) return;
-      let missing = await repaint(rec.highlights);
-      for (const delay of [1500, 2500]) { // late-loading content
-        if (!missing.length) break;
-        await new Promise(r => setTimeout(r, delay));
-        missing = await repaint(missing);
-      }
+      const [setting, rec] = await Promise.all([store.getSetting(location.href), store.get(location.href)]);
+      await applyEnabled(PN.pageEnabled(setting, rec));
     } catch (err) {
-      showError('Could not load saved highlights: ' + msgOf(err));
+      showError('Could not load Glean: ' + msgOf(err));
+    } finally {
+      toggleBtn.style.display = 'block'; // shown only once the real state is known, so an early click cannot be overwritten
     }
   }
   init();

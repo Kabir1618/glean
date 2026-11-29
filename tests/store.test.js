@@ -13,7 +13,7 @@ function fakeArea(initial = {}) {
       return key in data ? { [key]: data[key] } : {};
     },
     async set(obj) { Object.assign(data, obj); },
-    async remove(key) { delete data[key]; },
+    async remove(key) { for (const k of [].concat(key)) delete data[k]; },
   };
 }
 
@@ -57,6 +57,33 @@ test('get and list migrate a legacy record saved with a single note', async () =
   assert.deepEqual(got.highlights[0].thoughts.map(t => t.text), ['old']);
   assert.equal('note' in got.highlights[0], false);
   assert.deepEqual((await store.list())[0].highlights[0].thoughts.map(t => t.text), ['old']);
+});
+
+test('getSetting is null until set, and setSetting round-trips per page (hash ignored)', async () => {
+  const store = PN.createStore(fakeArea());
+  assert.equal(await store.getSetting('https://a.com/p'), null);
+  await store.setSetting('https://a.com/p#top', 'on');
+  assert.equal(await store.getSetting('https://a.com/p'), 'on');
+  assert.equal(await store.getSetting('https://a.com/other'), null);
+  await store.setSetting('https://a.com/p', 'off');
+  assert.equal(await store.getSetting('https://a.com/p'), 'off');
+});
+
+test('settings are not listed as records, and remove clears the record and its setting', async () => {
+  const store = PN.createStore(fakeArea());
+  await store.put(R.newRecord('https://a.com/p', 'A', 1));
+  await store.setSetting('https://a.com/p', 'on');
+  assert.equal((await store.list()).length, 1);
+  await store.remove('https://a.com/p');
+  assert.equal(await store.get('https://a.com/p'), null);
+  assert.equal(await store.getSetting('https://a.com/p'), null);
+});
+
+test('setSetting rejects with the storage error when set fails', async () => {
+  const area = fakeArea();
+  const boom = new Error('QUOTA_BYTES exceeded');
+  area.set = async () => { throw boom; };
+  await assert.rejects(PN.createStore(area).setSetting('https://a.com', 'on'), boom);
 });
 
 test('put rejects with the storage error when set fails', async () => {

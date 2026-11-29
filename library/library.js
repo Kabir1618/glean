@@ -78,6 +78,7 @@
       if (!confirm('Delete "' + (r.title || r.url) + '" and all its notes? This cannot be undone.')) return;
       try {
         await store.remove(r.url);
+        await store.setSetting(r.url, 'off'); // open tabs on this page switch off and drop their highlights
         records = records.filter(x => x.url !== r.url);
         activeUrl = null;
         viewEl.replaceChildren(el('p', { className: 'empty', textContent: 'Deleted.' }));
