@@ -222,5 +222,5 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Glean: source folder named lib/, not a Python build directory
+# Thinkmark: source folder named lib/, not a Python build directory
 !/lib/
