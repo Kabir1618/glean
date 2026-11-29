@@ -106,6 +106,23 @@ test('migrateRecord leaves a new-shape record unchanged', () => {
   assert.deepEqual(PN.migrateRecord(r), r);
 });
 
+test('pageEnabled: an explicit setting wins over saved data', () => {
+  const withData = PN.addHighlight(base(), { quote: q, text: 'a' }, 2, 'h1', 't1');
+  assert.equal(PN.pageEnabled('on', null), true);
+  assert.equal(PN.pageEnabled('off', withData), false);
+});
+
+test('pageEnabled: with no setting, a page is off unless it already has highlights or a page note', () => {
+  const withHighlight = PN.addHighlight(base(), { quote: q, text: '' }, 2, 'h1', 't1');
+  const withNote = PN.setPageNote(base(), 'my note', 2);
+  const snapshotOnly = PN.setSnapshot(base(), { title: 'T', byline: null, html: '', text: 'x' }, 2);
+  assert.equal(PN.pageEnabled(null, null), false);
+  assert.equal(PN.pageEnabled(undefined, base()), false);
+  assert.equal(PN.pageEnabled(null, snapshotOnly), false);
+  assert.equal(PN.pageEnabled(null, withHighlight), true);
+  assert.equal(PN.pageEnabled(null, withNote), true);
+});
+
 test('searchRecords matches thought text, highlight, snapshot, title; case-insensitive; newest first', () => {
   let a = PN.newRecord('https://a.com', 'Alpha', 1);
   a = PN.addHighlight(a, { quote: { exact: 'Quantum leap', prefix: '', suffix: '' }, text: 'mynote' }, 10, 'h', 't');

@@ -33,7 +33,8 @@ git clone https://github.com/Kabir1618/glean.git
 
 Try it:
 
-- [ ] Open any article and select a sentence. A panel opens by itself.
+- [ ] Open any article and click the round Glean button (bottom-right) to turn Glean on for that page.
+- [ ] Select a sentence. A panel opens by itself.
 - [ ] Type a thought and press <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>Enter</kbd>.
 - [ ] Reload the page. The highlight comes back; hover it to see your thought.
 - [ ] Click the Glean toolbar icon to open your library.
@@ -42,7 +43,8 @@ Try it:
 
 ```mermaid
 flowchart LR
-  A[Select text] --> B{Touches an existing highlight?}
+  T[Turn Glean on for this page] --> A[Select text]
+  A --> B{Touches an existing highlight?}
   B -- no --> C[New highlight, empty box]
   B -- yes --> D[Open its thoughts]
   C --> E[(chrome.storage.local)]
@@ -53,6 +55,7 @@ flowchart LR
 <details>
 <summary><b>Features</b></summary>
 
+- Glean is off on every page until you turn it on. A round button at the bottom-right switches it on or off for that one page (the exact URL, ignoring `#fragment` and tracking parameters, not the whole site). A page where you already saved highlights or a page note starts on. When off, the page shows no popups and no highlights.
 - A new passage gets an empty box.
 - A highlight holds a list of thoughts, shown with Edit and Delete, plus "+ Add another thought" and "Remove highlight". Hovering a highlight shows all its thoughts.
 - A page-level note for thoughts on the whole article ("✎ Page note", bottom-right of every page).
@@ -66,7 +69,8 @@ flowchart LR
 
 | Action | Result |
 |---|---|
-| Select 3 or more characters | Panel opens. If the selection touches an existing highlight, that highlight opens instead of a new one. |
+| Round Glean button | Turns Glean on or off for this page. It is grey when off and has a green dot when on. |
+| Select 3 or more characters (Glean on) | Panel opens. If the selection touches an existing highlight, that highlight opens instead of a new one. |
 | Click a highlight | Opens it. |
 | <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>Enter</kbd> | Saves the box you are typing in. |
 | <kbd>Esc</kbd> | Closes the panel. Ignored while you have unsaved typing. |
@@ -76,7 +80,7 @@ A selection over 20,000 characters is rejected with an error message. Saving a n
 
 ## Data and privacy
 
-Nothing leaves the browser: the extension's code makes no network requests, and everything is in `chrome.storage.local`, one record per page under the key `rec:<normalized URL>`. The URL is normalized by dropping the `#fragment` and the `utm_*`, `fbclid` and `gclid` parameters.
+Nothing leaves the browser: the extension's code makes no network requests, and everything is in `chrome.storage.local`, one record per page under the key `rec:<normalized URL>`, plus the page's on/off choice under `ui:<normalized URL>`. The URL is normalized by dropping the `#fragment` and the `utm_*`, `fbclid` and `gclid` parameters.
 
 <details>
 <summary><b>Record format</b></summary>
