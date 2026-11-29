@@ -1,4 +1,4 @@
-<h1 align="center">Glean</h1>
+<h1 align="center">Thinkmark</h1>
 
 <p align="center">
   Highlight any web page, add your thoughts, and keep a local copy of the article.<br>
@@ -24,26 +24,26 @@
 ## Quick start
 
 ```bash
-git clone https://github.com/Kabir1618/glean.git
+git clone https://github.com/Kabir1618/thinkmark.git
 ```
 
 1. Open `brave://extensions` (or `chrome://extensions`) and turn on **Developer mode**.
-2. Click **Load unpacked** and select the cloned `glean` folder.
+2. Click **Load unpacked** and select the cloned `thinkmark` folder.
 3. Reload any open tabs so the content script is injected.
 
 Try it:
 
-- [ ] Open any article and click the round Glean button (bottom-right) to turn Glean on for that page.
+- [ ] Open any article and click the round Thinkmark button (bottom-right) to turn Thinkmark on for that page.
 - [ ] Select a sentence. A panel opens by itself.
 - [ ] Type a thought and press <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>Enter</kbd>.
 - [ ] Reload the page. The highlight comes back; hover it to see your thought.
-- [ ] Click the Glean toolbar icon to open your library.
+- [ ] Click the Thinkmark toolbar icon to open your library.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-  T[Turn Glean on for this page] --> A[Select text]
+  T[Turn Thinkmark on for this page] --> A[Select text]
   A --> B{Touches an existing highlight?}
   B -- no --> C[New highlight, empty box]
   B -- yes --> D[Open its thoughts]
@@ -55,7 +55,7 @@ flowchart LR
 <details>
 <summary><b>Features</b></summary>
 
-- Glean is off on every page until you turn it on. A round button at the bottom-right switches it on or off for that one page (the exact URL, ignoring `#fragment` and tracking parameters, not the whole site). A page where you already saved highlights or a page note starts on. When off, the page shows no popups and no highlights.
+- Thinkmark is off on every page until you turn it on. A round button at the bottom-right switches it on or off for that one page (the exact URL, ignoring `#fragment` and tracking parameters, not the whole site). A page where you already saved highlights or a page note starts on. When off, the page shows no popups and no highlights.
 - A new passage gets an empty box.
 - A highlight holds a list of thoughts, shown with Edit and Delete, plus "+ Add another thought" and "Remove highlight". Hovering a highlight shows all its thoughts.
 - A page-level note for thoughts on the whole article ("✎ Page note", bottom-right of every page).
@@ -69,8 +69,8 @@ flowchart LR
 
 | Action | Result |
 |---|---|
-| Round Glean button | Turns Glean on or off for this page. It is grey when off and has a green dot when on. |
-| Select 3 or more characters (Glean on) | Panel opens. If the selection touches an existing highlight, that highlight opens instead of a new one. |
+| Round Thinkmark button | Turns Thinkmark on or off for this page. It is grey when off and has a green dot when on. |
+| Select 3 or more characters (Thinkmark on) | Panel opens. If the selection touches an existing highlight, that highlight opens instead of a new one. |
 | Click a highlight | Opens it. |
 | <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>Enter</kbd> | Saves the box you are typing in. |
 | <kbd>Esc</kbd> | Closes the panel. Ignored while you have unsaved typing. |
@@ -138,7 +138,7 @@ node --test tests/     # unit tests for lib/ (tested on Node 26)
 | `lib/dom.js` | Page text mapping, painting and removing highlight marks |
 | `content/` | Content script and highlight styles |
 | `library/` | Library page |
-| `icons/` | Logo (`glean.svg`) and 16/32/48/128 px PNGs |
+| `icons/` | Logo (`thinkmark.svg`) and 16/32/48/128 px PNGs |
 | `tests/` | One test file per tested `lib/` module |
 
 `lib/dom.js`, `content/` and `library/` need a browser and are tested by hand.

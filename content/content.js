@@ -42,15 +42,13 @@
   `);
   ui.adoptedStyleSheets = [sheet];
   ui.innerHTML = `
-    <button id="toggle-btn" title="Glean" style="display:none">
+    <button id="toggle-btn" title="Thinkmark" style="display:none">
       <svg viewBox="0 0 128 128" aria-hidden="true">
-        <g fill="#fcd34d">
-          <ellipse cx="64" cy="27" rx="8" ry="14"/>
-          <g transform="translate(64 54)"><rect x="-34" y="-7" width="34" height="14" rx="7" transform="rotate(35)"/><rect x="0" y="-7" width="34" height="14" rx="7" transform="rotate(-35)"/></g>
-          <g transform="translate(64 74)"><rect x="-34" y="-7" width="34" height="14" rx="7" transform="rotate(35)"/><rect x="0" y="-7" width="34" height="14" rx="7" transform="rotate(-35)"/></g>
-          <g transform="translate(64 94)"><rect x="-34" y="-7" width="34" height="14" rx="7" transform="rotate(35)"/><rect x="0" y="-7" width="34" height="14" rx="7" transform="rotate(-35)"/></g>
-        </g>
-        <path d="M64 40 V112" stroke="#fde68a" stroke-width="8" stroke-linecap="round"/>
+        <rect x="18" y="30" width="92" height="20" rx="10" fill="#fcd34d"/>
+        <rect x="18" y="60" width="60" height="20" rx="10" fill="#fcd34d"/>
+        <circle cx="92" cy="90" r="22" fill="#ffffff"/>
+        <circle cx="68" cy="108" r="6" fill="#ffffff"/>
+        <g fill="#1f2937"><circle cx="82" cy="90" r="3.5"/><circle cx="92" cy="90" r="3.5"/><circle cx="102" cy="90" r="3.5"/></g>
       </svg>
     </button>
     <button id="page-btn" style="display:none">✎ Page note</button>
@@ -58,7 +56,7 @@
     <div id="toast" style="display:none"></div>`;
   const $ = id => ui.getElementById(id);
   const toggleBtn = $('toggle-btn'), pageBtn = $('page-btn'), panel = $('panel'), toast = $('toast');
-  let enabled = false; // Glean is per page: off until turned on (or the page already has saved work)
+  let enabled = false; // Thinkmark is per page: off until turned on (or the page already has saved work)
 
   const mk = (tag, props = {}, ...kids) => {
     const n = Object.assign(document.createElement(tag), props);
@@ -393,7 +391,7 @@
     enabled = on;
     const token = ++generation;
     toggleBtn.classList.toggle('on', on);
-    toggleBtn.title = on ? 'Glean is on for this page. Click to turn it off.' : 'Glean is off for this page. Click to turn it on.';
+    toggleBtn.title = on ? 'Thinkmark is on for this page. Click to turn it off.' : 'Thinkmark is off for this page. Click to turn it on.';
     pageBtn.style.display = on ? 'block' : 'none';
     if (on) {
       try { await paintSaved(token); } catch (err) { showError('Could not load saved highlights: ' + msgOf(err)); }
@@ -434,7 +432,7 @@
       const [setting, rec] = await Promise.all([store.getSetting(location.href), store.get(location.href)]);
       await applyEnabled(PN.pageEnabled(setting, rec));
     } catch (err) {
-      showError('Could not load Glean: ' + msgOf(err));
+      showError('Could not load Thinkmark: ' + msgOf(err));
     } finally {
       toggleBtn.style.display = 'block'; // shown only once the real state is known, so an early click cannot be overwritten
     }
